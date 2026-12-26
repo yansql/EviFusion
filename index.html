@@ -107,7 +107,7 @@ function roiMarkup(file){
  const topOffset=(1-1/ratio)/2;
  // All layout coordinates below are relative to the square image frame.
  const cx=chart?.393:file==='infrared'?.388:.397;
- const cy=chart?({'uncertainty-1':.423,'uncertainty-2':.494,'uncertainty-3':.592}[file]):.56;
+ const cy=chart?({'uncertainty-1':.423,'uncertainty-2':.494,'uncertainty-3':.592}[file]):file==='visible'?.59:.56;
  const r=.078,R=.212;
  const ix=chart?.665:.768;
  const iy=chart||file==='infrared'?.232:.768;
