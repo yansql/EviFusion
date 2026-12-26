@@ -98,6 +98,13 @@ html{scroll-behavior:smooth;scroll-padding-top:20px}.nav{flex-wrap:wrap}nav{flex
 @keyframes sourceDot{from{opacity:0;scale:.35}to{opacity:1;scale:1}}
 @keyframes sourceMagnify{from{opacity:0;transform:scale(.42)}to{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.stage-card.source-intro .roi-layer *{animation:none!important}.stage-card.source-waiting .roi-layer{opacity:1}}
+
+/* Clean directional arrows, without text labels. */
+.stage-link{top:50%;gap:0}
+.link-arrow{display:block;width:calc(var(--stage-gap) - 15px);height:18px;background:currentColor;clip-path:polygon(0 36%,69% 36%,69% 0,100% 50%,69% 100%,69% 64%,0 64%);border-radius:0}
+.link-arrow::after{display:none}
+.stage-link.reached{color:#0b8a8d}
+@media(max-width:780px){.stage-link{top:calc(-1 * var(--stage-gap))}.stage-link .link-arrow{width:32px;height:18px}}
 </style></head>
 <body>
 <header><div class="nav"><a class="logo" href="#top"><span>Evi</span>Fusion</a><nav aria-label="Page navigation"><a href="#inference">Fusion evolution</a><a href="#fusion">Fusion</a><a href="#segmentation">Segmentation</a><a href="#detection">Detection</a><a href="#abstract">Abstract</a></nav></div></header>
@@ -136,13 +143,13 @@ function roiMarkup(file){
  '<span class="roi-inset" style="left:'+left(ix-R)+';top:'+top(iy-R)+';width:'+left(R*2)+';background-image:url('+figureImages[file]+');background-size:'+100/w+'% '+100/h+'%;background-position:'+posX+'% '+posY+'%"></span>'+
  dot(ax,ay,.038)+dot(bx,by,.06)+'</div>';
 }
-const stages=[{title:'Source images',items:[['visible','Visible image'],['infrared','Infrared image']]},...Array.from({length:3},(_,i)=>({title:'Stage '+(i+1),items:[['fusion-'+(i+1),'Fused image'],['uncertainty-'+(i+1),'Semantic uncertainty']]}))];
+const stages=[{title:'Source images',items:[['visible','Visible image'],['infrared','Infrared image']]},...Array.from({length:3},(_,i)=>({title:'Stage '+(i+1),items:[['fusion-'+(i+1),'Stage '+(i+1)+' fused image'],['uncertainty-'+(i+1),'Stage '+(i+1)+' uncertainty']]}))];
 const details=[['Source images','Visible and infrared images provide complementary appearance and thermal information.'],['Stage 1 · Initial fusion','The first fusion representation integrates source information, while regions of high semantic uncertainty indicate insufficient or ambiguous evidence.'],['Stage 2 · Progressive refinement','Semantic uncertainty and modality-wise similarities provide internal feedback to refine the fusion representation.'],['Stage 3 · Refined fusion','Complementary information is better preserved and high-uncertainty regions are substantially reduced in this example.']];
 const grid=document.querySelector('#grid');
 stages.forEach((s,i)=>{
  const article=document.createElement('article');
  article.className='stage-card';
- const connection=i?'<div class="stage-link" aria-hidden="true" title="'+(i===1?'Initial fusion':'Semantic uncertainty as internal feedback for refinement')+'"><span class="link-label">'+(i===1?'Fuse':'Refine')+'</span><span class="link-arrow"></span></div>':'';
+ const connection=i?'<div class="stage-link" aria-hidden="true" title="'+(i===1?'Initial fusion':'Semantic uncertainty as internal feedback for refinement')+'"><span class="link-arrow"></span></div>':'';
  article.innerHTML=connection+'<h3><button class="step" type="button" data-step="'+i+'" aria-label="Show '+s.title+'">'+s.title+'</button></h3><div class="card-content">'+s.items.map(([file,label])=>'<figure class="tile"><div class="frame"><span class="placeholder" aria-hidden="true"></span><img src="'+figureImages[file]+'" alt="'+s.title+' · '+label+'" tabindex="0" role="button">'+roiMarkup(file)+'</div><figcaption>'+label+'</figcaption></figure>').join('')+'</div>';
  grid.append(article);
 });
