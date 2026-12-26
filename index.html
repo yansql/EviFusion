@@ -85,6 +85,19 @@ html{scroll-behavior:smooth;scroll-padding-top:20px}.nav{flex-wrap:wrap}nav{flex
 .pending .frame .roi-layer{opacity:0;transition:opacity .12s}
 .pending .roi-layer .roi-inset{transform:scale(.58);opacity:0;transition:none}
 @media(prefers-reduced-motion:reduce){.frame .roi-layer,.roi-layer .roi-inset{transition:none!important}}
+
+/* Source image sequence: reveal region, trace connector, then magnify. */
+.stage-card.source-waiting .roi-layer{opacity:0;transition:none}
+.stage-card.source-intro .roi-focus{animation:sourceFocus .32s ease-out .18s both}
+.stage-card.source-intro .roi-connector{animation:sourceTrace .36s ease-in-out .52s both}
+.stage-card.source-intro .roi-dot:nth-last-child(2){animation:sourceDot .18s ease-out .48s both}
+.stage-card.source-intro .roi-dot:last-child{animation:sourceDot .18s ease-out .83s both}
+.stage-card.source-intro .roi-inset{animation:sourceMagnify .45s cubic-bezier(.18,.72,.22,1) .86s both}
+@keyframes sourceFocus{from{opacity:0;transform:scale(.45)}to{opacity:1;transform:scale(1)}}
+@keyframes sourceTrace{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+@keyframes sourceDot{from{opacity:0;scale:.35}to{opacity:1;scale:1}}
+@keyframes sourceMagnify{from{opacity:0;transform:scale(.42)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.stage-card.source-intro .roi-layer *{animation:none!important}.stage-card.source-waiting .roi-layer{opacity:1}}
 </style></head>
 <body>
 <header><div class="nav"><a class="logo" href="#top"><span>Evi</span>Fusion</a><nav aria-label="Page navigation"><a href="#inference">Fusion evolution</a><a href="#fusion">Fusion</a><a href="#segmentation">Segmentation</a><a href="#detection">Detection</a><a href="#abstract">Abstract</a></nav></div></header>
@@ -107,7 +120,7 @@ function roiMarkup(file){
  const topOffset=(1-1/ratio)/2;
  // All layout coordinates below are relative to the square image frame.
  const cx=chart?.393:file==='infrared'?.388:.397;
- const cy=chart?({'uncertainty-1':.423,'uncertainty-2':.494,'uncertainty-3':.592}[file]):file==='visible'?.59:.56;
+ const cy=chart?({'uncertainty-1':.423,'uncertainty-2':.494,'uncertainty-3':.592}[file]):.56;
  const r=.078,R=.212;
  const ix=chart?.665:.768;
  const iy=chart||file==='infrared'?.232:.768;
@@ -135,16 +148,30 @@ stages.forEach((s,i)=>{
 });
 const cards=[...grid.children],steps=[...grid.querySelectorAll('.step')],play=document.querySelector('#play');let current=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,timer=null;
 function render(){cards.forEach((card,i)=>{card.classList.toggle('pending',i>current);card.classList.toggle('active',i===current);const link=card.querySelector('.stage-link');if(link){link.classList.toggle('reached',i<=current);link.classList.toggle('traveling',i===current)}card.querySelectorAll('img').forEach(im=>{im.tabIndex=i>current?-1:0;im.setAttribute('aria-hidden',String(i>current))})});steps.forEach((s,i)=>{s.classList.toggle('done',i<current);s.classList.toggle('current',i===current);s.setAttribute('aria-pressed',String(i===current))});document.querySelector('#status').textContent=details[current][0];document.querySelector('#description').textContent=details[current][1];play.textContent=playing?'⏸ Pause':'▶ Play';play.setAttribute('aria-label',playing?'Pause animation':'Play animation')}
-function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(()=>{current=(current+1)%4;render();schedule()},[2300,2800,2800,5200][current])}
-function select(i){current=i;playing=false;render();schedule()}
+function restartSourceIntro(){
+ const source=cards[0];source.classList.remove('source-waiting','source-intro');
+ void source.offsetWidth;
+ source.classList.add('source-intro');
+}
+function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(()=>{current=(current+1)%4;render();if(current===0)restartSourceIntro();schedule()},[2300,2800,2800,5200][current])}
+function select(i){current=i;playing=false;render();if(i===0)restartSourceIntro();else cards[0].classList.remove('source-waiting','source-intro');schedule()}
 steps.forEach(s=>s.addEventListener('click',()=>select(Number(s.dataset.step))));
 play.addEventListener('click',()=>{playing=!playing;render();schedule()});
-document.querySelector('#replay').addEventListener('click',()=>{current=0;playing=true;render();schedule()});
+document.querySelector('#replay').addEventListener('click',()=>{current=0;playing=true;render();restartSourceIntro();schedule()});
 const dialog=document.querySelector('#zoom');function openImage(img){if(img.closest('.pending'))return;playing=false;render();schedule();document.querySelector('#zoom-title').textContent=img.alt;const enlarged=document.querySelector('#zoom-image');enlarged.src=img.src;enlarged.alt=img.alt;dialog.showModal()}
 grid.addEventListener('click',e=>{if(e.target.tagName==='IMG')openImage(e.target)});
 grid.addEventListener('keydown',e=>{if(e.target.tagName==='IMG'&&['Enter',' '].includes(e.key)){e.preventDefault();openImage(e.target)}});
 document.querySelector('#close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
-render();schedule();
+render();
+if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ cards[0].classList.add('source-waiting');
+ const initialObserver=new IntersectionObserver(entries=>{
+  if(!entries.some(e=>e.isIntersecting))return;
+  initialObserver.disconnect();
+  if(current===0){restartSourceIntro();schedule()}else{cards[0].classList.remove('source-waiting');schedule()}
+ },{threshold:.15});
+ initialObserver.observe(grid);
+}else{restartSourceIntro();schedule()}
 
 document.querySelectorAll('.dataset-tab').forEach(btn=>btn.addEventListener('click',()=>{
  const name=btn.dataset.group,index=btn.dataset.index;
