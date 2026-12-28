@@ -160,7 +160,7 @@ function restartSourceIntro(){
  void source.offsetWidth;
  source.classList.add('source-intro');
 }
-function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(()=>{current=(current+1)%4;render();if(current===0)restartSourceIntro();schedule()},[2300,2800,2800,5200][current])}
+function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(()=>{current=(current+1)%4;render();if(current===0)restartSourceIntro();schedule()},[1550,1600,1600,3000][current])}
 function select(i){current=i;playing=false;render();if(i===0)restartSourceIntro();else cards[0].classList.remove('source-waiting','source-intro');schedule()}
 steps.forEach(s=>s.addEventListener('click',()=>select(Number(s.dataset.step))));
 play.addEventListener('click',()=>{playing=!playing;render();schedule()});
